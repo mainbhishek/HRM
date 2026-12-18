@@ -1,0 +1,44 @@
+@page "/profile"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject HrmApiClient Api
+
+<PageTitle>My profile · HRM</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Account</p>
+            <h1>My profile</h1>
+            <p class="muted">Your linked employee record.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_profile is null) { <p class="muted">Loading…</p> }
+    else
+    {
+        <div class="detail-card">
+            <h2>@_profile.FirstName @_profile.LastName</h2>
+            <p class="muted">@_profile.EmployeeCode · @_profile.JobTitle</p>
+            <dl class="profile-grid">
+                <div><dt>Email</dt><dd>@_profile.Email</dd></div>
+                <div><dt>Phone</dt><dd>@(string.IsNullOrWhiteSpace(_profile.Phone) ? "—" : _profile.Phone)</dd></div>
+                <div><dt>Department</dt><dd>@_profile.DepartmentName</dd></div>
+                <div><dt>Hire date</dt><dd>@_profile.HireDate.ToString("dd MMM yyyy")</dd></div>
+                <div><dt>Status</dt><dd><span class="status-chip">@_profile.Status</span></dd></div>
+            </dl>
+        </div>
+    }
+</section>
+
+@code {
+    private EmployeeDto? _profile;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _profile = await Api.GetMyProfileAsync(); }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

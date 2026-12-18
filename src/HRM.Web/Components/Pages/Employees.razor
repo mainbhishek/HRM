@@ -1,0 +1,224 @@
+@page "/employees"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject HrmApiClient Api
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Employees · HRM</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Directory</p>
+            <h1>Employees</h1>
+            <p class="muted">Search the directory. Admin and HR can create or edit records.</p>
+        </div>
+        <div class="search-row">
+            <InputText @bind-Value="_search" class="input" placeholder="Search name, code, title…" @onkeyup="OnSearchKey" />
+            <button class="btn btn-secondary btn-compact" type="button" @onclick="LoadAsync">Search</button>
+        </div>
+    </div>
+
+    @if (_canManage)
+    {
+        <div class="editor-card">
+            <h2>@(_editingId is null ? "Add employee" : "Edit employee")</h2>
+            <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <div class="field-row">
+                    <div class="field">
+                        <label>Code</label>
+                        <InputText @bind-Value="_form.EmployeeCode" class="input" />
+                        <ValidationMessage For="() => _form.EmployeeCode" />
+                    </div>
+                    <div class="field">
+                        <label>Status</label>
+                        <InputSelect @bind-Value="_form.Status" class="input">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </InputSelect>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>First name</label>
+                        <InputText @bind-Value="_form.FirstName" class="input" />
+                        <ValidationMessage For="() => _form.FirstName" />
+                    </div>
+                    <div class="field">
+                        <label>Last name</label>
+                        <InputText @bind-Value="_form.LastName" class="input" />
+                        <ValidationMessage For="() => _form.LastName" />
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>Email</label>
+                        <InputText @bind-Value="_form.Email" class="input" />
+                        <ValidationMessage For="() => _form.Email" />
+                    </div>
+                    <div class="field">
+                        <label>Phone</label>
+                        <InputText @bind-Value="_form.Phone" class="input" />
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>Department</label>
+                        <InputSelect @bind-Value="_form.DepartmentId" class="input">
+                            <option value="@Guid.Empty">Select…</option>
+                            @foreach (var d in _departments)
+                            {
+                                <option value="@d.Id">@d.Name</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _form.DepartmentId" />
+                    </div>
+                    <div class="field">
+                        <label>Job title</label>
+                        <InputText @bind-Value="_form.JobTitle" class="input" />
+                        <ValidationMessage For="() => _form.JobTitle" />
+                    </div>
+                    <div class="field">
+                        <label>Hire date</label>
+                        <InputDate @bind-Value="_form.HireDate" class="input" />
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_formError)) { <div class="alert">@_formError</div> }
+                <div class="actions">
+                    <button class="btn btn-primary" type="submit" disabled="@_busy">@(_busy ? "Saving…" : "Save")</button>
+                    @if (_editingId is not null)
+                    {
+                        <button class="btn btn-ghost" type="button" @onclick="ResetForm">Cancel</button>
+                    }
+                </div>
+            </EditForm>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_items is null) { <p class="muted">Loading…</p> }
+    else if (_items.Count == 0) { <div class="empty"><p>No employees found.</p></div> }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Title</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        @if (_canManage) { <th></th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in _items)
+                    {
+                        <tr>
+                            <td>@e.EmployeeCode</td>
+                            <td>@e.FirstName @e.LastName<br /><span class="hint">@e.Email</span></td>
+                            <td>@e.JobTitle</td>
+                            <td>@e.DepartmentName</td>
+                            <td><span class="status-chip">@e.Status</span></td>
+                            @if (_canManage)
+                            {
+                                <td><button class="btn btn-ghost btn-compact" type="button" @onclick="() => Edit(e)">Edit</button></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<EmployeeDto>? _items;
+    private IReadOnlyList<DepartmentDto> _departments = [];
+    private readonly EmployeeFormModel _form = new();
+    private Guid? _editingId;
+    private string? _search;
+    private string? _error;
+    private string? _formError;
+    private bool _busy;
+    private bool _canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _canManage = state.User.IsInRole("Admin") || state.User.IsInRole("HR");
+        if (_canManage)
+        {
+            try { _departments = await Api.GetDepartmentsAsync(); }
+            catch { }
+        }
+        await LoadAsync();
+    }
+
+    private async Task OnSearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try { _items = await Api.GetEmployeesAsync(_search); }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void Edit(EmployeeDto e)
+    {
+        _editingId = e.Id;
+        _form.EmployeeCode = e.EmployeeCode;
+        _form.FirstName = e.FirstName;
+        _form.LastName = e.LastName;
+        _form.Email = e.Email;
+        _form.Phone = e.Phone;
+        _form.DepartmentId = e.DepartmentId;
+        _form.JobTitle = e.JobTitle;
+        _form.HireDate = e.HireDate;
+        _form.Status = e.Status;
+        _form.UserId = e.UserId;
+        _formError = null;
+    }
+
+    private void ResetForm()
+    {
+        _editingId = null;
+        _form.EmployeeCode = string.Empty;
+        _form.FirstName = string.Empty;
+        _form.LastName = string.Empty;
+        _form.Email = string.Empty;
+        _form.Phone = string.Empty;
+        _form.DepartmentId = Guid.Empty;
+        _form.JobTitle = string.Empty;
+        _form.HireDate = DateOnly.FromDateTime(DateTime.Today);
+        _form.Status = "Active";
+        _form.UserId = null;
+        _formError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form.DepartmentId == Guid.Empty)
+        {
+            _formError = "Select a department.";
+            return;
+        }
+        _busy = true;
+        _formError = null;
+        try
+        {
+            if (_editingId is null) await Api.CreateEmployeeAsync(_form);
+            else await Api.UpdateEmployeeAsync(_editingId.Value, _form);
+            ResetForm();
+            await LoadAsync();
+        }
+        catch (ApiClientException ex) { _formError = ex.Message; }
+        catch (Exception ex) { _formError = ex.Message; }
+        finally { _busy = false; }
+    }
+}

@@ -1,0 +1,52 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject HrmApiClient Api
+
+<PageTitle>Dashboard · HRM</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Overview</p>
+            <h1>Dashboard</h1>
+            <p class="muted">Headcount, structure, and pending leave at a glance.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_data is null) { <p class="muted">Loading…</p> }
+    else
+    {
+        <div class="stats-grid">
+            <div class="stat-card">
+                <p class="stat-label">Employees</p>
+                <p class="stat-value">@_data.EmployeeCount</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Departments</p>
+                <p class="stat-value">@_data.DepartmentCount</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Pending leave</p>
+                <p class="stat-value">@_data.PendingLeaveCount</p>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="btn btn-primary" href="/employees">Browse directory</a>
+            <a class="btn btn-ghost" href="/leaves">Leave requests</a>
+        </div>
+    }
+</section>
+
+@code {
+    private DashboardDto? _data;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _data = await Api.GetDashboardAsync(); }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (HttpRequestException) { _error = "Unable to reach the API."; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

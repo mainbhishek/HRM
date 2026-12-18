@@ -1,0 +1,162 @@
+@page "/leaves"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject HrmApiClient Api
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Leaves · PeopleHub</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Time off</p>
+            <h1>Leave requests</h1>
+            <p class="muted">Apply for leave. HR and Admin review pending requests.</p>
+        </div>
+    </div>
+
+    <div class="editor-card">
+        <h2>Apply for leave</h2>
+        <EditForm Model="_form" OnValidSubmit="ApplyAsync">
+            <DataAnnotationsValidator />
+            <div class="field-row">
+                <div class="field">
+                    <label>From</label>
+                    <InputDate @bind-Value="_form.FromDate" class="input" />
+                </div>
+                <div class="field">
+                    <label>To</label>
+                    <InputDate @bind-Value="_form.ToDate" class="input" />
+                </div>
+                <div class="field">
+                    <label>Type</label>
+                    <InputSelect @bind-Value="_form.LeaveType" class="input">
+                        <option value="Annual">Annual</option>
+                        <option value="Sick">Sick</option>
+                        <option value="Personal">Personal</option>
+                    </InputSelect>
+                </div>
+            </div>
+            <div class="field">
+                <label>Reason</label>
+                <InputTextArea @bind-Value="_form.Reason" class="textarea" />
+                <ValidationMessage For="() => _form.Reason" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_formError)) { <div class="alert">@_formError</div> }
+            @if (!string.IsNullOrWhiteSpace(_formInfo)) { <div class="info">@_formInfo</div> }
+            <button class="btn btn-primary" type="submit" disabled="@_busy">@(_busy ? "Submitting…" : "Submit request")</button>
+        </EditForm>
+    </div>
+
+    @if (_canReview)
+    {
+        <h2 class="section-title">Pending approvals</h2>
+        @if (_pending is null) { <p class="muted">Loading…</p> }
+        else if (_pending.Count == 0) { <div class="empty"><p>No pending requests.</p></div> }
+        else
+        {
+            <div class="cart-list">
+                @foreach (var l in _pending)
+                {
+                    <article class="order-card">
+                        <h3>@l.EmployeeName <span class="hint">(@l.EmployeeCode)</span></h3>
+                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                        <p>@l.Reason</p>
+                        <div class="actions">
+                            <button class="btn btn-primary btn-compact" type="button" @onclick="() => ApproveAsync(l.Id)">Approve</button>
+                            <button class="btn btn-danger btn-compact" type="button" @onclick="() => RejectAsync(l.Id)">Reject</button>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+
+    <h2 class="section-title">My requests</h2>
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_mine is null) { <p class="muted">Loading…</p> }
+    else if (_mine.Count == 0) { <div class="empty"><p>You have not submitted any leave requests.</p></div> }
+    else
+    {
+        <div class="cart-list">
+            @foreach (var l in _mine)
+            {
+                <article class="order-card">
+                    <div class="book-meta">
+                        <h3>@l.LeaveType</h3>
+                        <span class="status-chip @StatusClass(l.Status)">@l.Status</span>
+                    </div>
+                    <p class="muted">@l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                    <p>@l.Reason</p>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private readonly ApplyLeaveFormModel _form = new();
+    private IReadOnlyList<LeaveRequestDto>? _mine;
+    private IReadOnlyList<LeaveRequestDto>? _pending;
+    private string? _error;
+    private string? _formError;
+    private string? _formInfo;
+    private bool _busy;
+    private bool _canReview;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _canReview = state.User.IsInRole("Admin") || state.User.IsInRole("HR");
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _error = null;
+        try
+        {
+            _mine = await Api.GetMyLeavesAsync();
+            if (_canReview) _pending = await Api.GetPendingLeavesAsync();
+        }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private async Task ApplyAsync()
+    {
+        _busy = true;
+        _formError = null;
+        _formInfo = null;
+        try
+        {
+            await Api.ApplyLeaveAsync(_form);
+            _form.Reason = string.Empty;
+            _formInfo = "Leave request submitted.";
+            await ReloadAsync();
+        }
+        catch (ApiClientException ex) { _formError = ex.Message; }
+        catch (Exception ex) { _formError = ex.Message; }
+        finally { _busy = false; }
+    }
+
+    private Task ApproveAsync(Guid id) => ReviewAsync(id, "Approved");
+    private Task RejectAsync(Guid id) => ReviewAsync(id, "Rejected");
+
+    private async Task ReviewAsync(Guid id, string status)
+    {
+        try
+        {
+            await Api.ReviewLeaveAsync(id, status);
+            await ReloadAsync();
+        }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Approved" => "ok",
+        "Rejected" => "bad",
+        _ => ""
+    };
+}

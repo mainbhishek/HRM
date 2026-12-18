@@ -1,0 +1,107 @@
+@page "/departments"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin,HR")]
+@inject HrmApiClient Api
+
+<PageTitle>Departments · HRM</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Organization</p>
+            <h1>Departments</h1>
+            <p class="muted">Create and edit the org structure used by the employee directory.</p>
+        </div>
+    </div>
+
+    <div class="editor-card">
+        <h2>@(_editingId is null ? "Add department" : "Edit department")</h2>
+        <EditForm Model="_form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label>Name</label>
+                <InputText @bind-Value="_form.Name" class="input" />
+                <ValidationMessage For="() => _form.Name" />
+            </div>
+            <div class="field">
+                <label>Description</label>
+                <InputTextArea @bind-Value="_form.Description" class="textarea" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_formError)) { <div class="alert">@_formError</div> }
+            <div class="actions">
+                <button class="btn btn-primary" type="submit" disabled="@_busy">@(_busy ? "Saving…" : "Save")</button>
+                @if (_editingId is not null)
+                {
+                    <button class="btn btn-ghost" type="button" @onclick="ResetForm">Cancel</button>
+                }
+            </div>
+        </EditForm>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_items is null) { <p class="muted">Loading…</p> }
+    else if (_items.Count == 0) { <div class="empty"><p>No departments yet.</p></div> }
+    else
+    {
+        <div class="books-grid">
+            @foreach (var d in _items)
+            {
+                <article class="book-card">
+                    <h3>@d.Name</h3>
+                    <p class="blurb">@(string.IsNullOrWhiteSpace(d.Description) ? "No description." : d.Description)</p>
+                    <button class="btn btn-ghost btn-compact" type="button" @onclick="() => Edit(d)">Edit</button>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<DepartmentDto>? _items;
+    private readonly DepartmentFormModel _form = new();
+    private Guid? _editingId;
+    private string? _error;
+    private string? _formError;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try { _items = await Api.GetDepartmentsAsync(); }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void Edit(DepartmentDto d)
+    {
+        _editingId = d.Id;
+        _form.Name = d.Name;
+        _form.Description = d.Description;
+        _formError = null;
+    }
+
+    private void ResetForm()
+    {
+        _editingId = null;
+        _form.Name = string.Empty;
+        _form.Description = string.Empty;
+        _formError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _formError = null;
+        try
+        {
+            if (_editingId is null) await Api.CreateDepartmentAsync(_form);
+            else await Api.UpdateDepartmentAsync(_editingId.Value, _form);
+            ResetForm();
+            await LoadAsync();
+        }
+        catch (ApiClientException ex) { _formError = ex.Message; }
+        catch (Exception ex) { _formError = ex.Message; }
+        finally { _busy = false; }
+    }
+}

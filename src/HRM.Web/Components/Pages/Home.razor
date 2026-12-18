@@ -1,0 +1,29 @@
+﻿@page "/"
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>HRM</PageTitle>
+<section class="hero">
+    <div class="hero-copy">
+        <p class="brand">HRM</p>
+        <h1>People ops without the clutter.</h1>
+        <p class="lede">Directory, departments, and leave in one calm workspace for Admin, HR, and employees.</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="/login">Sign in</a>
+            <a class="btn btn-ghost" href="/register">Create account</a>
+        </div>
+    </div>
+    <div class="hero-panel">
+        <h2>Built for the day-to-day</h2>
+        <p>Track headcount, manage org structure, and approve leave with JWT-secured roles.</p>
+    </div>
+</section>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo("/dashboard");
+    }
+}

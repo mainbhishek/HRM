@@ -1,0 +1,44 @@
+@rendermode InteractiveServer
+@inject JwtAuthStateProvider AuthState
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
+@implements IDisposable
+
+<header class="topbar">
+    <a class="logo" href="/">PeopleHub</a>
+    <nav>
+        <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
+        <AuthorizeView>
+            <Authorized>
+                <NavLink class="nav-link" href="/dashboard">Dashboard</NavLink>
+                <NavLink class="nav-link" href="/employees">Employees</NavLink>
+                <NavLink class="nav-link" href="/departments">Departments</NavLink>
+                <NavLink class="nav-link" href="/leaves">Leaves</NavLink>
+                <span class="user-chip">@context.User.Identity?.Name</span>
+                <button class="btn btn-ghost btn-compact" type="button" @onclick="SignOutAsync">Sign out</button>
+            </Authorized>
+            <NotAuthorized>
+                <NavLink class="nav-link" href="/login">Sign in</NavLink>
+                <a class="btn btn-primary btn-compact" href="/register">Register</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+</header>
+
+@code {
+    protected override void OnInitialized()
+        => AuthStateProvider.AuthenticationStateChanged += OnAuthChanged;
+
+    private async void OnAuthChanged(Task<AuthenticationState> _)
+    {
+        try { await InvokeAsync(StateHasChanged); } catch { }
+    }
+
+    private async Task SignOutAsync()
+    {
+        await AuthState.SignOutAsync();
+        Nav.NavigateTo("/");
+    }
+
+    public void Dispose() => AuthStateProvider.AuthenticationStateChanged -= OnAuthChanged;
+}

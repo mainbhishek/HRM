@@ -83,6 +83,13 @@ public sealed class LeaveRequestRepository : ILeaveRequestRepository
             .OrderByDescending(x => x.CreatedAtUtc)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<LeaveRequest>> GetApprovedInRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
+        => await _db.LeaveRequests.Include(x => x.Employee)
+            .Where(x => x.Status == LeaveStatuses.Approved && x.FromDate <= to && x.ToDate >= from)
+            .OrderBy(x => x.FromDate)
+            .ThenBy(x => x.Employee!.FirstName)
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<LeaveRequest>> GetByEmployeeAsync(Guid employeeId, CancellationToken ct = default)
         => await _db.LeaveRequests.Include(x => x.Employee)
             .Where(x => x.EmployeeId == employeeId)

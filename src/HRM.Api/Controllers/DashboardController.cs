@@ -1,3 +1,4 @@
+using HRM.Api.Extensions;
 using HRM.Application.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,5 +13,5 @@ public sealed class DashboardController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<DashboardDto>> Get(CancellationToken ct)
-        => Ok(await _dashboard.GetAsync(ct));
+        => Ok(await _dashboard.GetAsync(User.GetUserId(), ct));
 }

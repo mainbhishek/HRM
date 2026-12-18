@@ -12,11 +12,11 @@
             <p class="muted">
                 @if (_canReview)
                 {
-                    <text>Employees apply Annual, Sick, Personal, or WFH. Only HR and Admin see everyone’s leave and approve or reject.</text>
+                    <text>HR approves employee leave. Admin approves HR leave. Nobody can approve their own request.</text>
                 }
                 else
                 {
-                    <text>Apply for Annual, Sick, Personal, or WFH and track your own requests only.</text>
+                    <text>Apply for Annual, Sick, Personal, or WFH and track your own requests only. Cancel pending anytime.</text>
                 }
             </p>
         </div>
@@ -27,11 +27,11 @@
         <div class="balance-grid compact-row">
             @foreach (var b in _balances)
             {
-                <article class="balance-card">
+                <button type="button" class="balance-card balance-pick @(_form.LeaveType == b.LeaveType ? "selected" : "")" @onclick="() => _form.LeaveType = b.LeaveType">
                     <p class="stat-label">@b.LeaveType</p>
                     <p class="stat-value compact">@b.Remaining</p>
                     <p class="stat-hint">left of @b.Allocated</p>
-                </article>
+                </button>
             }
         </div>
     }
@@ -59,6 +59,7 @@
                     </InputSelect>
                 </div>
             </div>
+            <p class="hint form-hint">Duration: <strong>@PreviewDays day@(PreviewDays == 1 ? "" : "s")</strong> · Type: <strong>@_form.LeaveType</strong></p>
             <div class="field">
                 <label>Reason</label>
                 <InputTextArea @bind-Value="_form.Reason" class="textarea" />
@@ -81,32 +82,54 @@
                 @foreach (var l in _pending)
                 {
                     <article class="order-card">
-                        <h3>@l.EmployeeName <span class="hint">(@l.EmployeeCode)</span></h3>
-                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                        <div class="book-meta">
+                            <h3>@l.EmployeeName <span class="hint">(@l.EmployeeCode)</span></h3>
+                            @if (l.ApplicantRole is "HR" or "Admin")
+                            {
+                                <span class="priority-chip important">Needs Admin</span>
+                            }
+                        </div>
+                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy") · @DayLabel(l.DayCount)</p>
                         <p>@l.Reason</p>
                         <div class="actions">
                             <button class="btn btn-primary btn-compact" type="button" @onclick="() => ApproveAsync(l.Id)">Approve</button>
-                            <button class="btn btn-danger btn-compact" type="button" @onclick="() => RejectAsync(l.Id)">Reject</button>
+                            @if (_confirmRejectId == l.Id)
+                            {
+                                <button class="btn btn-danger btn-compact" type="button" @onclick="() => RejectAsync(l.Id)">Confirm reject</button>
+                                <button class="btn btn-ghost btn-compact" type="button" @onclick="() => _confirmRejectId = null">Keep</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-danger btn-compact" type="button" @onclick="() => _confirmRejectId = l.Id">Reject</button>
+                            }
                         </div>
                     </article>
                 }
             </div>
         }
 
-        <h2 class="section-title">All company leave</h2>
+        <div class="panel-head">
+            <h2 class="section-title">All company leave</h2>
+        </div>
+        <div class="filter-chips">
+            @foreach (var f in new[] { "All", "Pending", "Approved", "Rejected", "Cancelled" })
+            {
+                <button type="button" class="filter-chip @(_companyFilter == f ? "active" : "")" @onclick="() => _companyFilter = f">@f</button>
+            }
+        </div>
         @if (_all is null) { <p class="muted">Loading…</p> }
-        else if (_all.Count == 0) { <div class="empty"><p>No leave requests yet.</p></div> }
+        else if (FilteredCompany.Count == 0) { <div class="empty"><p>No leave requests for this filter.</p></div> }
         else
         {
             <div class="cart-list">
-                @foreach (var l in _all)
+                @foreach (var l in FilteredCompany)
                 {
                     <article class="order-card">
                         <div class="book-meta">
                             <h3>@l.EmployeeName <span class="hint">(@l.EmployeeCode)</span></h3>
                             <span class="status-chip @StatusClass(l.Status)">@l.Status</span>
                         </div>
-                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy") · @DayLabel(l.DayCount)</p>
                         <p>@l.Reason</p>
                     </article>
                 }
@@ -114,22 +137,44 @@
         }
     }
 
-    <h2 class="section-title">@(_canReview ? "My requests" : "My leave requests")</h2>
+    <div class="panel-head">
+        <h2 class="section-title">@(_canReview ? "My requests" : "My leave requests")</h2>
+    </div>
+    <div class="filter-chips">
+        @foreach (var f in new[] { "All", "Pending", "Approved", "Rejected", "Cancelled" })
+        {
+            <button type="button" class="filter-chip @(_mineFilter == f ? "active" : "")" @onclick="() => _mineFilter = f">@f</button>
+        }
+    </div>
     @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
     else if (_mine is null) { <p class="muted">Loading…</p> }
-    else if (_mine.Count == 0) { <div class="empty"><p>You have not submitted any leave requests.</p></div> }
+    else if (FilteredMine.Count == 0) { <div class="empty"><p>No leave requests for this filter.</p></div> }
     else
     {
         <div class="cart-list">
-            @foreach (var l in _mine)
+            @foreach (var l in FilteredMine)
             {
                 <article class="order-card">
                     <div class="book-meta">
                         <h3>@l.LeaveType</h3>
                         <span class="status-chip @StatusClass(l.Status)">@l.Status</span>
                     </div>
-                    <p class="muted">@l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                    <p class="muted">@l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy") · @DayLabel(l.DayCount)</p>
                     <p>@l.Reason</p>
+                    @if (l.Status == "Pending")
+                    {
+                        <div class="actions">
+                            @if (_confirmCancelId == l.Id)
+                            {
+                                <button class="btn btn-danger btn-compact" type="button" @onclick="() => CancelAsync(l.Id)">Confirm cancel</button>
+                                <button class="btn btn-ghost btn-compact" type="button" @onclick="() => _confirmCancelId = null">Keep</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-ghost btn-compact" type="button" @onclick="() => _confirmCancelId = l.Id">Cancel request</button>
+                            }
+                        </div>
+                    }
                 </article>
             }
         </div>
@@ -147,6 +192,18 @@
     private string? _formInfo;
     private bool _busy;
     private bool _canReview;
+    private string _mineFilter = "All";
+    private string _companyFilter = "All";
+    private Guid? _confirmRejectId;
+    private Guid? _confirmCancelId;
+
+    private int PreviewDays => Math.Max(1, _form.ToDate.DayNumber - _form.FromDate.DayNumber + 1);
+
+    private IReadOnlyList<LeaveRequestDto> FilteredMine =>
+        Filter(_mine, _mineFilter);
+
+    private IReadOnlyList<LeaveRequestDto> FilteredCompany =>
+        Filter(_all, _companyFilter);
 
     protected override async Task OnInitializedAsync()
     {
@@ -158,6 +215,8 @@
     private async Task ReloadAsync()
     {
         _error = null;
+        _confirmRejectId = null;
+        _confirmCancelId = null;
         try
         {
             _balances = await Api.GetLeaveBalancesAsync();
@@ -182,6 +241,7 @@
             await Api.ApplyLeaveAsync(_form);
             _form.Reason = string.Empty;
             _formInfo = "Leave request submitted.";
+            _mineFilter = "Pending";
             await ReloadAsync();
         }
         catch (ApiClientException ex) { _formError = ex.Message; }
@@ -204,10 +264,32 @@
         catch (Exception ex) { _error = ex.Message; }
     }
 
+    private async Task CancelAsync(Guid id)
+    {
+        try
+        {
+            await Api.CancelLeaveAsync(id);
+            _formInfo = "Leave request cancelled.";
+            await ReloadAsync();
+        }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private static IReadOnlyList<LeaveRequestDto> Filter(IReadOnlyList<LeaveRequestDto>? source, string filter)
+    {
+        if (source is null) return Array.Empty<LeaveRequestDto>();
+        if (filter == "All") return source;
+        return source.Where(x => string.Equals(x.Status, filter, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private static string DayLabel(int days) => days <= 1 ? "1 day" : $"{days} days";
+
     private static string StatusClass(string status) => status switch
     {
         "Approved" => "ok",
         "Rejected" => "bad",
+        "Cancelled" => "muted-chip",
         _ => ""
     };
 }

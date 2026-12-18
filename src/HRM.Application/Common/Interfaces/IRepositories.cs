@@ -37,6 +37,7 @@ public interface ILeaveRequestRepository
 {
     Task<IReadOnlyList<LeaveRequest>> GetPendingAsync(CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequest>> ListAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveRequest>> GetApprovedInRangeAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequest>> GetByEmployeeAsync(Guid employeeId, CancellationToken ct = default);
     Task<LeaveRequest?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(LeaveRequest request, CancellationToken ct = default);

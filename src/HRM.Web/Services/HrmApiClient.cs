@@ -61,8 +61,14 @@ public sealed class HrmApiClient
     public async Task<IReadOnlyList<LeaveBalanceDto>> GetLeaveBalancesAsync() =>
         await SendAsync<List<LeaveBalanceDto>>(() => _http.GetAsync("api/leaves/balances"));
 
+    public async Task<IReadOnlyList<LeaveRequestDto>> GetAwayAsync(int days = 14) =>
+        await SendAsync<List<LeaveRequestDto>>(() => _http.GetAsync($"api/leaves/away?days={days}"));
+
     public Task<LeaveRequestDto> ReviewLeaveAsync(Guid id, string status) =>
         SendAsync<LeaveRequestDto>(() => _http.PostAsJsonAsync($"api/leaves/{id}/review", new { Status = status }));
+
+    public Task<LeaveRequestDto> CancelLeaveAsync(Guid id) =>
+        SendAsync<LeaveRequestDto>(() => _http.PostAsync($"api/leaves/{id}/cancel", null));
 
     public async Task<IReadOnlyList<AnnouncementDto>> GetAnnouncementsAsync() =>
         await SendAsync<List<AnnouncementDto>>(() => _http.GetAsync("api/announcements"));

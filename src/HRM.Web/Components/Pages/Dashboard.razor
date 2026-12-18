@@ -114,6 +114,30 @@
 
             <aside class="ess-aside">
                 <div class="panel-head">
+                    <h2 class="section-title tight">Who's away</h2>
+                    <a href="/leaves">Leave</a>
+                </div>
+                @if (_away is null || _away.Count == 0)
+                {
+                    <div class="empty"><p>Nobody on approved leave in the next 2 weeks.</p></div>
+                }
+                else
+                {
+                    <div class="away-list">
+                        @foreach (var a in _away.Take(6))
+                        {
+                            <div class="away-row">
+                                <div>
+                                    <strong>@a.EmployeeName</strong>
+                                    <p class="hint">@a.LeaveType · @a.FromDate.ToString("dd MMM") – @a.ToDate.ToString("dd MMM")</p>
+                                </div>
+                                <span class="status-chip">@(a.DayCount <= 1 ? "1d" : $"{a.DayCount}d")</span>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="panel-head">
                     <h2 class="section-title tight">Upcoming holidays</h2>
                     <a href="/holidays">Calendar</a>
                 </div>
@@ -162,6 +186,7 @@
     private IReadOnlyList<LeaveBalanceDto>? _balances;
     private IReadOnlyList<AnnouncementDto>? _announcements;
     private IReadOnlyList<HolidayDto>? _holidays;
+    private IReadOnlyList<LeaveRequestDto>? _away;
     private string? _error;
     private string? _name;
     private bool _isHr;
@@ -180,6 +205,7 @@
             _balances = await Api.GetLeaveBalancesAsync();
             _announcements = await Api.GetAnnouncementsAsync();
             _holidays = await Api.GetUpcomingHolidaysAsync(5);
+            _away = await Api.GetAwayAsync(14);
         }
         catch (ApiClientException ex) { _error = ex.Message; }
         catch (HttpRequestException) { _error = "Unable to reach the API. Start HRM.Api on http://localhost:5400."; }

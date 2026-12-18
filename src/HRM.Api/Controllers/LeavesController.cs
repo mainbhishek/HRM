@@ -34,9 +34,13 @@ public sealed class LeavesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> Balances(CancellationToken ct)
         => Ok(await _balances.GetMineAsync(User.GetUserId(), ct));
 
+    [HttpGet("away")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> Away([FromQuery] int days = 14, CancellationToken ct = default)
+        => Ok(await _leaves.GetAwayAsync(days, ct));
+
     [HttpGet("pending"), Authorize(Roles = $"{Roles.Admin},{Roles.HR}")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> Pending(CancellationToken ct)
-        => Ok(await _leaves.GetPendingAsync(ct));
+        => Ok(await _leaves.GetPendingAsync(User.GetUserId(), ct));
 
     [HttpGet, Authorize(Roles = $"{Roles.Admin},{Roles.HR}")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> All(CancellationToken ct)
@@ -48,4 +52,8 @@ public sealed class LeavesController : ControllerBase
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
         return Ok(await _leaves.ReviewAsync(id, User.GetUserId(), request, ct));
     }
+
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<ActionResult<LeaveRequestDto>> Cancel(Guid id, CancellationToken ct)
+        => Ok(await _leaves.CancelAsync(id, User.GetUserId(), ct));
 }

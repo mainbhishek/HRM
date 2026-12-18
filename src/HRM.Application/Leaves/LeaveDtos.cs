@@ -10,9 +10,11 @@ public sealed class LeaveRequestDto
     public string EmployeeCode { get; set; } = string.Empty;
     public DateOnly FromDate { get; set; }
     public DateOnly ToDate { get; set; }
+    public int DayCount { get; set; }
     public string LeaveType { get; set; } = string.Empty;
     public string Reason { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string ApplicantRole { get; set; } = "Employee";
     public Guid? ReviewedByUserId { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }

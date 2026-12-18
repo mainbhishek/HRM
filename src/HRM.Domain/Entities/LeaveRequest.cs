@@ -20,6 +20,9 @@ public static class LeaveTypes
     public const string Annual = "Annual";
     public const string Sick = "Sick";
     public const string Personal = "Personal";
+    public const string Wfh = "WFH";
+
+    public static readonly string[] All = [Annual, Sick, Personal, Wfh];
 }
 
 public static class LeaveStatuses

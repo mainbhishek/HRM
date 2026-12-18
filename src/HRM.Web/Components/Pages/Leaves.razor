@@ -9,12 +9,35 @@
         <div>
             <p class="eyebrow">Time off</p>
             <h1>Leave requests</h1>
-            <p class="muted">Apply for leave. HR and Admin review pending requests.</p>
+            <p class="muted">
+                @if (_canReview)
+                {
+                    <text>Employees apply Annual, Sick, Personal, or WFH. Only HR and Admin see everyone’s leave and approve or reject.</text>
+                }
+                else
+                {
+                    <text>Apply for Annual, Sick, Personal, or WFH and track your own requests only.</text>
+                }
+            </p>
         </div>
     </div>
 
+    @if (_balances is not null && _balances.Count > 0)
+    {
+        <div class="balance-grid compact-row">
+            @foreach (var b in _balances)
+            {
+                <article class="balance-card">
+                    <p class="stat-label">@b.LeaveType</p>
+                    <p class="stat-value compact">@b.Remaining</p>
+                    <p class="stat-hint">left of @b.Allocated</p>
+                </article>
+            }
+        </div>
+    }
+
     <div class="editor-card">
-        <h2>Apply for leave</h2>
+        <h2>Apply for leave / WFH</h2>
         <EditForm Model="_form" OnValidSubmit="ApplyAsync">
             <DataAnnotationsValidator />
             <div class="field-row">
@@ -32,6 +55,7 @@
                         <option value="Annual">Annual</option>
                         <option value="Sick">Sick</option>
                         <option value="Personal">Personal</option>
+                        <option value="WFH">WFH</option>
                     </InputSelect>
                 </div>
             </div>
@@ -68,9 +92,29 @@
                 }
             </div>
         }
+
+        <h2 class="section-title">All company leave</h2>
+        @if (_all is null) { <p class="muted">Loading…</p> }
+        else if (_all.Count == 0) { <div class="empty"><p>No leave requests yet.</p></div> }
+        else
+        {
+            <div class="cart-list">
+                @foreach (var l in _all)
+                {
+                    <article class="order-card">
+                        <div class="book-meta">
+                            <h3>@l.EmployeeName <span class="hint">(@l.EmployeeCode)</span></h3>
+                            <span class="status-chip @StatusClass(l.Status)">@l.Status</span>
+                        </div>
+                        <p class="muted">@l.LeaveType · @l.FromDate.ToString("dd MMM yyyy") – @l.ToDate.ToString("dd MMM yyyy")</p>
+                        <p>@l.Reason</p>
+                    </article>
+                }
+            </div>
+        }
     }
 
-    <h2 class="section-title">My requests</h2>
+    <h2 class="section-title">@(_canReview ? "My requests" : "My leave requests")</h2>
     @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
     else if (_mine is null) { <p class="muted">Loading…</p> }
     else if (_mine.Count == 0) { <div class="empty"><p>You have not submitted any leave requests.</p></div> }
@@ -96,6 +140,8 @@
     private readonly ApplyLeaveFormModel _form = new();
     private IReadOnlyList<LeaveRequestDto>? _mine;
     private IReadOnlyList<LeaveRequestDto>? _pending;
+    private IReadOnlyList<LeaveRequestDto>? _all;
+    private IReadOnlyList<LeaveBalanceDto>? _balances;
     private string? _error;
     private string? _formError;
     private string? _formInfo;
@@ -114,8 +160,13 @@
         _error = null;
         try
         {
+            _balances = await Api.GetLeaveBalancesAsync();
             _mine = await Api.GetMyLeavesAsync();
-            if (_canReview) _pending = await Api.GetPendingLeavesAsync();
+            if (_canReview)
+            {
+                _pending = await Api.GetPendingLeavesAsync();
+                _all = await Api.GetAllLeavesAsync();
+            }
         }
         catch (ApiClientException ex) { _error = ex.Message; }
         catch (Exception ex) { _error = ex.Message; }
@@ -143,6 +194,7 @@
 
     private async Task ReviewAsync(Guid id, string status)
     {
+        if (!_canReview) return;
         try
         {
             await Api.ReviewLeaveAsync(id, status);

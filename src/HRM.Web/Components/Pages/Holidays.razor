@@ -1,0 +1,49 @@
+@page "/holidays"
+@attribute [Authorize]
+@inject HrmApiClient Api
+
+<PageTitle>Holidays · PeopleHub</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Calendar</p>
+            <h1>Holiday calendar</h1>
+            <p class="muted">General and restricted holidays for the year — ESS style like greytHR.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_items is null) { <p class="muted">Loading…</p> }
+    else if (_items.Count == 0) { <div class="empty"><p>No holidays configured.</p></div> }
+    else
+    {
+        <div class="holiday-grid">
+            @foreach (var h in _items)
+            {
+                <article class="holiday-card">
+                    <div class="holiday-date large">
+                        <strong>@h.Date.ToString("dd")</strong>
+                        <span>@h.Date.ToString("MMM yyyy")</span>
+                    </div>
+                    <div>
+                        <h3>@h.Name</h3>
+                        <span class="status-chip">@h.Type</span>
+                        <p class="hint">@h.Date.DayOfWeek</p>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<HolidayDto>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _items = await Api.GetHolidaysAsync(); }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

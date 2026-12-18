@@ -11,6 +11,8 @@ public sealed class AppDbContext : DbContext
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<Holiday> Holidays => Set<Holiday>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +55,23 @@ public sealed class AppDbContext : DbContext
             e.Property(x => x.Status).HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(500);
             e.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId);
+        });
+
+        modelBuilder.Entity<Announcement>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Title).HasMaxLength(160);
+            e.Property(x => x.Body).HasMaxLength(4000);
+            e.Property(x => x.Priority).HasMaxLength(32);
+            e.Property(x => x.CreatedByName).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<Holiday>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.Type).HasMaxLength(40);
+            e.HasIndex(x => x.Date);
         });
     }
 }

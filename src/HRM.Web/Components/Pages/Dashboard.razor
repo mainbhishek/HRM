@@ -4,66 +4,192 @@
 @inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Dashboard · PeopleHub</PageTitle>
-<section class="shop-shell">
-    <div class="shop-header">
+<section class="shop-shell ess-shell">
+    <div class="ess-hero">
         <div>
-            <p class="eyebrow">OVERVIEW</p>
-            <h1>Welcome@(_name is null ? "" : $", {_name}")</h1>
-            <p class="muted">Signed in as <strong>@_role</strong>. Headcount, structure, and leave at a glance.</p>
+            <p class="eyebrow">Employee self-service</p>
+            <h1>Hello@(_name is null ? "" : $", {_name}")</h1>
+            <p class="muted">
+                @if (_isHr)
+                {
+                    <text>HR desk — announcements, leave approvals, and org structure.</text>
+                }
+                else
+                {
+                    <text>Your leave balances, WFH requests, holidays, and company feed.</text>
+                }
+            </p>
+        </div>
+        <div class="ess-hero-actions">
+            <a class="btn btn-primary" href="/leaves">Apply leave / WFH</a>
+            <a class="btn btn-ghost" href="/announcements">Announcements</a>
+            <a class="btn btn-ghost" href="/holidays">Holiday calendar</a>
         </div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
-    else if (_data is null) { <p class="muted">Loading…</p> }
+    else if (_loading) { <p class="muted">Loading your workspace…</p> }
     else
     {
-        <div class="stats-grid">
-            <a class="stat-card stat-link" href="/employees">
-                <p class="stat-label">Employees</p>
-                <p class="stat-value">@_data.EmployeeCount</p>
-                <p class="stat-hint">Open directory</p>
+        <div class="quick-grid">
+            <a class="quick-card" href="/leaves">
+                <span class="quick-label">Leave & WFH</span>
+                <strong>Apply / track</strong>
             </a>
-            <a class="stat-card stat-link" href="@(_isHr ? "/departments" : "/employees")">
-                <p class="stat-label">Departments</p>
-                <p class="stat-value">@_data.DepartmentCount</p>
-                <p class="stat-hint">@(_isHr ? "Manage structure" : "Org units")</p>
+            <a class="quick-card" href="/profile">
+                <span class="quick-label">My profile</span>
+                <strong>Employee record</strong>
             </a>
-            <a class="stat-card stat-link" href="/leaves">
-                <p class="stat-label">Pending leave</p>
-                <p class="stat-value">@_data.PendingLeaveCount</p>
-                <p class="stat-hint">@(_isHr ? "Review queue" : "Team status")</p>
+            <a class="quick-card" href="/holidays">
+                <span class="quick-label">Holidays</span>
+                <strong>Upcoming @(_holidays?.Count ?? 0)</strong>
             </a>
-        </div>
-        <div class="actions">
-            <a class="btn btn-primary" href="/employees">Browse directory</a>
-            <a class="btn btn-secondary" href="/leaves">Leave requests</a>
-            <a class="btn btn-ghost" href="/profile">My profile</a>
             @if (_isHr)
             {
-                <a class="btn btn-ghost" href="/departments">Departments</a>
+                <a class="quick-card accent" href="/leaves">
+                    <span class="quick-label">Approvals</span>
+                    <strong>@_pendingCount pending</strong>
+                </a>
             }
+            else
+            {
+                <a class="quick-card" href="/employees">
+                    <span class="quick-label">Directory</span>
+                    <strong>People</strong>
+                </a>
+            }
+        </div>
+
+        <div class="ess-columns">
+            <div>
+                <div class="panel-head">
+                    <h2 class="section-title tight">Leave balances</h2>
+                    <a href="/leaves">Manage</a>
+                </div>
+                <div class="balance-grid">
+                    @if (_balances is null || _balances.Count == 0)
+                    {
+                        <p class="muted">No balances yet.</p>
+                    }
+                    else
+                    {
+                        @foreach (var b in _balances)
+                        {
+                            <article class="balance-card">
+                                <p class="stat-label">@b.LeaveType</p>
+                                <p class="stat-value compact">@b.Remaining</p>
+                                <p class="stat-hint">of @b.Allocated · used @b.Used · pending @b.Pending</p>
+                                <div class="meter"><span style="width:@MeterWidth(b)%"></span></div>
+                            </article>
+                        }
+                    }
+                </div>
+
+                <div class="panel-head">
+                    <h2 class="section-title">Announcements</h2>
+                    <a href="/announcements">View all</a>
+                </div>
+                @if (_announcements is null || _announcements.Count == 0)
+                {
+                    <div class="empty"><p>No announcements yet.</p></div>
+                }
+                else
+                {
+                    <div class="feed-list">
+                        @foreach (var a in _announcements.Take(4))
+                        {
+                            <article class="feed-card priority-@a.Priority.ToLowerInvariant()">
+                                <div class="feed-meta">
+                                    @if (a.IsPinned) { <span class="pin-chip">Pinned</span> }
+                                    <span class="priority-chip @a.Priority.ToLowerInvariant()">@a.Priority</span>
+                                    <span class="hint">@a.PublishedAtUtc.ToLocalTime().ToString("dd MMM") · @a.CreatedByName</span>
+                                </div>
+                                <h3>@a.Title</h3>
+                                <p>@Truncate(a.Body, 160)</p>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+
+            <aside class="ess-aside">
+                <div class="panel-head">
+                    <h2 class="section-title tight">Upcoming holidays</h2>
+                    <a href="/holidays">Calendar</a>
+                </div>
+                @if (_holidays is null || _holidays.Count == 0)
+                {
+                    <div class="empty"><p>No upcoming holidays.</p></div>
+                }
+                else
+                {
+                    <div class="holiday-list">
+                        @foreach (var h in _holidays)
+                        {
+                            <div class="holiday-row">
+                                <div class="holiday-date">
+                                    <strong>@h.Date.ToString("dd")</strong>
+                                    <span>@h.Date.ToString("MMM")</span>
+                                </div>
+                                <div>
+                                    <strong>@h.Name</strong>
+                                    <p class="hint">@h.Type</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (_isHr && _data is not null)
+                {
+                    <div class="aside-stats">
+                        <div><span class="hint">Employees</span><strong>@_data.EmployeeCount</strong></div>
+                        <div><span class="hint">Departments</span><strong>@_data.DepartmentCount</strong></div>
+                        <div><span class="hint">Pending leave</span><strong>@_data.PendingLeaveCount</strong></div>
+                    </div>
+                    <div class="actions">
+                        <a class="btn btn-secondary btn-compact" href="/announcements">Post announcement</a>
+                        <a class="btn btn-ghost btn-compact" href="/departments">Departments</a>
+                    </div>
+                }
+            </aside>
         </div>
     }
 </section>
 
 @code {
     private DashboardDto? _data;
+    private IReadOnlyList<LeaveBalanceDto>? _balances;
+    private IReadOnlyList<AnnouncementDto>? _announcements;
+    private IReadOnlyList<HolidayDto>? _holidays;
     private string? _error;
     private string? _name;
-    private string _role = "Employee";
     private bool _isHr;
+    private bool _loading = true;
+    private int _pendingCount;
 
     protected override async Task OnInitializedAsync()
     {
         var state = await AuthStateProvider.GetAuthenticationStateAsync();
         _name = state.User.Identity?.Name;
         _isHr = state.User.IsInRole("Admin") || state.User.IsInRole("HR");
-        _role = state.User.IsInRole("Admin") ? "Admin"
-            : state.User.IsInRole("HR") ? "HR"
-            : "Employee";
-        try { _data = await Api.GetDashboardAsync(); }
+        try
+        {
+            _data = await Api.GetDashboardAsync();
+            _pendingCount = _data.PendingLeaveCount;
+            _balances = await Api.GetLeaveBalancesAsync();
+            _announcements = await Api.GetAnnouncementsAsync();
+            _holidays = await Api.GetUpcomingHolidaysAsync(5);
+        }
         catch (ApiClientException ex) { _error = ex.Message; }
         catch (HttpRequestException) { _error = "Unable to reach the API. Start HRM.Api on http://localhost:5400."; }
         catch (Exception ex) { _error = ex.Message; }
+        finally { _loading = false; }
     }
+
+    private static int MeterWidth(LeaveBalanceDto b)
+        => b.Allocated <= 0 ? 0 : Math.Clamp((int)Math.Round(100.0 * b.Remaining / b.Allocated), 0, 100);
+
+    private static string Truncate(string text, int max)
+        => string.IsNullOrEmpty(text) || text.Length <= max ? text : text[..(max - 1)] + "…";
 }

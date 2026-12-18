@@ -9,6 +9,7 @@ public interface ILeaveService
     Task<LeaveRequestDto> ApplyAsync(Guid userId, ApplyLeaveRequest request, CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequestDto>> GetMineAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequestDto>> GetPendingAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveRequestDto>> GetAllAsync(CancellationToken ct = default);
     Task<LeaveRequestDto> ReviewAsync(Guid leaveId, Guid reviewerUserId, ReviewLeaveRequest request, CancellationToken ct = default);
 }
 
@@ -31,8 +32,8 @@ public sealed class LeaveService : ILeaveService
             throw new ValidationAppException("Inactive employees cannot apply for leave.");
         if (request.ToDate < request.FromDate)
             throw new ValidationAppException("To date must be on or after from date.");
-        if (request.LeaveType is not (LeaveTypes.Annual or LeaveTypes.Sick or LeaveTypes.Personal))
-            throw new ValidationAppException("Leave type must be Annual, Sick, or Personal.");
+        if (!LeaveTypes.All.Contains(request.LeaveType))
+            throw new ValidationAppException("Leave type must be Annual, Sick, Personal, or WFH.");
 
         var leave = new LeaveRequest
         {
@@ -61,6 +62,9 @@ public sealed class LeaveService : ILeaveService
 
     public async Task<IReadOnlyList<LeaveRequestDto>> GetPendingAsync(CancellationToken ct = default)
         => (await _leaves.GetPendingAsync(ct)).Select(Map).ToList();
+
+    public async Task<IReadOnlyList<LeaveRequestDto>> GetAllAsync(CancellationToken ct = default)
+        => (await _leaves.ListAllAsync(ct)).Select(Map).ToList();
 
     public async Task<LeaveRequestDto> ReviewAsync(Guid leaveId, Guid reviewerUserId, ReviewLeaveRequest request, CancellationToken ct = default)
     {

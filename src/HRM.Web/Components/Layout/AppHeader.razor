@@ -8,12 +8,14 @@
     <nav>
         <AuthorizeView>
             <Authorized>
-                <NavLink class="nav-link" href="/dashboard">Dashboard</NavLink>
-                <NavLink class="nav-link" href="/employees">Employees</NavLink>
+                <NavLink class="nav-link" href="/dashboard">Home</NavLink>
+                <NavLink class="nav-link" href="/leaves">Leave</NavLink>
+                <NavLink class="nav-link" href="/announcements">Announcements</NavLink>
+                <NavLink class="nav-link" href="/holidays">Holidays</NavLink>
+                <NavLink class="nav-link" href="/employees">People</NavLink>
                 <AuthorizeView Roles="Admin,HR" Context="hr">
                     <NavLink class="nav-link" href="/departments">Departments</NavLink>
                 </AuthorizeView>
-                <NavLink class="nav-link" href="/leaves">Leaves</NavLink>
                 <NavLink class="nav-link" href="/profile">Profile</NavLink>
                 <span class="role-badge">@RoleLabel(context.User)</span>
                 <span class="user-chip">@context.User.Identity?.Name</span>

@@ -36,11 +36,31 @@ public interface IEmployeeRepository
 public interface ILeaveRequestRepository
 {
     Task<IReadOnlyList<LeaveRequest>> GetPendingAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveRequest>> ListAllAsync(CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequest>> GetByEmployeeAsync(Guid employeeId, CancellationToken ct = default);
     Task<LeaveRequest?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(LeaveRequest request, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
     Task<int> CountPendingAsync(CancellationToken ct = default);
+}
+
+public interface IAnnouncementRepository
+{
+    Task<IReadOnlyList<Announcement>> ListActiveAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Announcement>> ListAllAsync(CancellationToken ct = default);
+    Task<Announcement?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task AddAsync(Announcement announcement, CancellationToken ct = default);
+    void Remove(Announcement announcement);
+    Task SaveChangesAsync(CancellationToken ct = default);
+}
+
+public interface IHolidayRepository
+{
+    Task<IReadOnlyList<Holiday>> ListUpcomingAsync(int take, CancellationToken ct = default);
+    Task<IReadOnlyList<Holiday>> ListYearAsync(int year, CancellationToken ct = default);
+    Task AddRangeAsync(IEnumerable<Holiday> holidays, CancellationToken ct = default);
+    Task<bool> AnyAsync(CancellationToken ct = default);
+    Task SaveChangesAsync(CancellationToken ct = default);
 }
 
 public interface IPasswordHasher

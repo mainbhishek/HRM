@@ -6,6 +6,7 @@ using HRM.Infrastructure;
 using HRM.Infrastructure.Persistence;
 using HRM.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -70,6 +71,13 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
     await db.Database.EnsureCreatedAsync();
+    // Demo SQLite: recreate when new ESS tables are missing (EnsureCreated does not migrate).
+    try { _ = await db.Announcements.AnyAsync(); }
+    catch
+    {
+        await db.Database.EnsureDeletedAsync();
+        await db.Database.EnsureCreatedAsync();
+    }
     await HRM.Infrastructure.DependencyInjection.SeedAsync(db, hasher);
 }
 

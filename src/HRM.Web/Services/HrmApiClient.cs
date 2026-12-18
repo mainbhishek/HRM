@@ -55,8 +55,41 @@ public sealed class HrmApiClient
     public async Task<IReadOnlyList<LeaveRequestDto>> GetPendingLeavesAsync() =>
         await SendAsync<List<LeaveRequestDto>>(() => _http.GetAsync("api/leaves/pending"));
 
+    public async Task<IReadOnlyList<LeaveRequestDto>> GetAllLeavesAsync() =>
+        await SendAsync<List<LeaveRequestDto>>(() => _http.GetAsync("api/leaves"));
+
+    public async Task<IReadOnlyList<LeaveBalanceDto>> GetLeaveBalancesAsync() =>
+        await SendAsync<List<LeaveBalanceDto>>(() => _http.GetAsync("api/leaves/balances"));
+
     public Task<LeaveRequestDto> ReviewLeaveAsync(Guid id, string status) =>
         SendAsync<LeaveRequestDto>(() => _http.PostAsJsonAsync($"api/leaves/{id}/review", new { Status = status }));
+
+    public async Task<IReadOnlyList<AnnouncementDto>> GetAnnouncementsAsync() =>
+        await SendAsync<List<AnnouncementDto>>(() => _http.GetAsync("api/announcements"));
+
+    public async Task<IReadOnlyList<AnnouncementDto>> GetManageAnnouncementsAsync() =>
+        await SendAsync<List<AnnouncementDto>>(() => _http.GetAsync("api/announcements/manage"));
+
+    public Task<AnnouncementDto> CreateAnnouncementAsync(AnnouncementFormModel m) =>
+        SendAsync<AnnouncementDto>(() => _http.PostAsJsonAsync("api/announcements", m));
+
+    public Task<AnnouncementDto> UpdateAnnouncementAsync(Guid id, AnnouncementFormModel m) =>
+        SendAsync<AnnouncementDto>(() => _http.PutAsJsonAsync($"api/announcements/{id}", m));
+
+    public async Task DeleteAnnouncementAsync(Guid id)
+    {
+        var response = await _http.DeleteAsync($"api/announcements/{id}");
+        await EnsureSuccessAsync(response);
+    }
+
+    public async Task<IReadOnlyList<HolidayDto>> GetUpcomingHolidaysAsync(int take = 6) =>
+        await SendAsync<List<HolidayDto>>(() => _http.GetAsync($"api/holidays/upcoming?take={take}"));
+
+    public async Task<IReadOnlyList<HolidayDto>> GetHolidaysAsync(int? year = null)
+    {
+        var url = year is null ? "api/holidays" : $"api/holidays?year={year}";
+        return await SendAsync<List<HolidayDto>>(() => _http.GetAsync(url));
+    }
 
     private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send)
     {

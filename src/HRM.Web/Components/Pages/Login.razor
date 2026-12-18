@@ -9,7 +9,7 @@
     <div class="auth-card">
         <p class="eyebrow">PEOPLEHUB</p>
         <h1>Sign in</h1>
-        <p class="muted">Admin and HR manage people. Employees apply for leave.</p>
+        <p class="muted">Admin/HR manage announcements and approvals. Employees apply leave & WFH.</p>
         <EditForm Model="_model" OnValidSubmit="HandleAsync">
             <DataAnnotationsValidator />
             <div class="field">
@@ -46,25 +46,28 @@
         ParseReturnUrl();
         var state = await AuthStateProvider.GetAuthenticationStateAsync();
         if (state.User.Identity?.IsAuthenticated == true)
-            Nav.NavigateTo(_returnUrl);
+            Nav.NavigateTo(SanitizeReturnUrl(_returnUrl));
     }
 
     private void ParseReturnUrl()
     {
         var uri = Nav.ToAbsoluteUri(Nav.Uri);
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
-        // Cookie middleware used ReturnUrl; our redirect uses returnUrl
         if (!query.TryGetValue("returnUrl", out var value))
             query.TryGetValue("ReturnUrl", out value);
 
         var candidate = value.ToString();
-        if (!string.IsNullOrWhiteSpace(candidate)
-            && candidate.StartsWith('/')
-            && !candidate.StartsWith("//")
-            && !candidate.StartsWith("/login", StringComparison.OrdinalIgnoreCase))
-        {
-            _returnUrl = candidate;
-        }
+        if (!string.IsNullOrWhiteSpace(candidate))
+            _returnUrl = SanitizeReturnUrl(candidate);
+    }
+
+    private static string SanitizeReturnUrl(string candidate)
+    {
+        if (!candidate.StartsWith('/') || candidate.StartsWith("//"))
+            return "/dashboard";
+        if (candidate.StartsWith("/login", StringComparison.OrdinalIgnoreCase))
+            return "/dashboard";
+        return candidate;
     }
 
     private void Fill(string email, string password)
@@ -88,7 +91,7 @@
                 DisplayName = result.DisplayName,
                 Role = result.Role
             });
-            Nav.NavigateTo(_returnUrl);
+            Nav.NavigateTo(SanitizeReturnUrl(_returnUrl));
         }
         catch (ApiClientException ex) { _error = ex.Message; }
         catch (HttpRequestException) { _error = "Unable to reach the API. Start HRM.Api on http://localhost:5400."; }

@@ -78,6 +78,11 @@ public sealed class LeaveRequestRepository : ILeaveRequestRepository
             .OrderByDescending(x => x.CreatedAtUtc)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<LeaveRequest>> ListAllAsync(CancellationToken ct = default)
+        => await _db.LeaveRequests.Include(x => x.Employee)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ToListAsync(ct);
+
     public async Task<IReadOnlyList<LeaveRequest>> GetByEmployeeAsync(Guid employeeId, CancellationToken ct = default)
         => await _db.LeaveRequests.Include(x => x.Employee)
             .Where(x => x.EmployeeId == employeeId)
@@ -91,4 +96,57 @@ public sealed class LeaveRequestRepository : ILeaveRequestRepository
     public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
     public Task<int> CountPendingAsync(CancellationToken ct = default)
         => _db.LeaveRequests.CountAsync(x => x.Status == LeaveStatuses.Pending, ct);
+}
+
+public sealed class AnnouncementRepository : IAnnouncementRepository
+{
+    private readonly AppDbContext _db;
+    public AnnouncementRepository(AppDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<Announcement>> ListActiveAsync(CancellationToken ct = default)
+        => await _db.Announcements.Where(x => x.IsActive)
+            .OrderByDescending(x => x.IsPinned)
+            .ThenByDescending(x => x.PublishedAtUtc)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Announcement>> ListAllAsync(CancellationToken ct = default)
+        => await _db.Announcements
+            .OrderByDescending(x => x.IsPinned)
+            .ThenByDescending(x => x.PublishedAtUtc)
+            .ToListAsync(ct);
+
+    public Task<Announcement?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        => _db.Announcements.FirstOrDefaultAsync(x => x.Id == id, ct);
+
+    public async Task AddAsync(Announcement announcement, CancellationToken ct = default)
+        => await _db.Announcements.AddAsync(announcement, ct);
+
+    public void Remove(Announcement announcement) => _db.Announcements.Remove(announcement);
+    public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
+}
+
+public sealed class HolidayRepository : IHolidayRepository
+{
+    private readonly AppDbContext _db;
+    public HolidayRepository(AppDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<Holiday>> ListUpcomingAsync(int take, CancellationToken ct = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        return await _db.Holidays.Where(x => x.Date >= today)
+            .OrderBy(x => x.Date)
+            .Take(take)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Holiday>> ListYearAsync(int year, CancellationToken ct = default)
+        => await _db.Holidays.Where(x => x.Date.Year == year)
+            .OrderBy(x => x.Date)
+            .ToListAsync(ct);
+
+    public async Task AddRangeAsync(IEnumerable<Holiday> holidays, CancellationToken ct = default)
+        => await _db.Holidays.AddRangeAsync(holidays, ct);
+
+    public Task<bool> AnyAsync(CancellationToken ct = default) => _db.Holidays.AnyAsync(ct);
+    public Task SaveChangesAsync(CancellationToken ct = default) => _db.SaveChangesAsync(ct);
 }

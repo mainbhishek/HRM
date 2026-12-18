@@ -1,0 +1,183 @@
+@page "/announcements"
+@attribute [Authorize]
+@inject HrmApiClient Api
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Announcements · PeopleHub</PageTitle>
+<section class="shop-shell">
+    <div class="shop-header">
+        <div>
+            <p class="eyebrow">Company feed</p>
+            <h1>Announcements</h1>
+            <p class="muted">
+                @if (_canManage)
+                {
+                    <text>HR and Admin can publish, pin, and retire posts. Employees see the live feed.</text>
+                }
+                else
+                {
+                    <text>Updates from People Ops — policies, WFH notes, and office notices.</text>
+                }
+            </p>
+        </div>
+    </div>
+
+    @if (_canManage)
+    {
+        <div class="editor-card">
+            <h2>@(_editingId is null ? "New announcement" : "Edit announcement")</h2>
+            <EditForm Model="_form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                <div class="field">
+                    <label>Title</label>
+                    <InputText @bind-Value="_form.Title" class="input" />
+                    <ValidationMessage For="() => _form.Title" />
+                </div>
+                <div class="field">
+                    <label>Message</label>
+                    <InputTextArea @bind-Value="_form.Body" class="textarea" />
+                    <ValidationMessage For="() => _form.Body" />
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label>Priority</label>
+                        <InputSelect @bind-Value="_form.Priority" class="input">
+                            <option value="Info">Info</option>
+                            <option value="Important">Important</option>
+                            <option value="Urgent">Urgent</option>
+                        </InputSelect>
+                    </div>
+                    <div class="field checkbox-field">
+                        <label><InputCheckbox @bind-Value="_form.IsPinned" /> Pin to top</label>
+                        <label><InputCheckbox @bind-Value="_form.IsActive" /> Active (visible in feed)</label>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_formError)) { <div class="alert">@_formError</div> }
+                @if (!string.IsNullOrWhiteSpace(_formInfo)) { <div class="info">@_formInfo</div> }
+                <div class="actions">
+                    <button class="btn btn-primary" type="submit" disabled="@_busy">@(_busy ? "Saving…" : "Publish")</button>
+                    @if (_editingId is not null)
+                    {
+                        <button class="btn btn-ghost" type="button" @onclick="CancelEdit">Cancel</button>
+                    }
+                </div>
+            </EditForm>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    else if (_items is null) { <p class="muted">Loading…</p> }
+    else if (_items.Count == 0) { <div class="empty"><p>No announcements yet.</p></div> }
+    else
+    {
+        <div class="feed-list">
+            @foreach (var a in _items)
+            {
+                <article class="feed-card priority-@a.Priority.ToLowerInvariant()">
+                    <div class="feed-meta">
+                        @if (a.IsPinned) { <span class="pin-chip">Pinned</span> }
+                        <span class="priority-chip @a.Priority.ToLowerInvariant()">@a.Priority</span>
+                        @if (!a.IsActive) { <span class="status-chip bad">Hidden</span> }
+                        <span class="hint">@a.PublishedAtUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm") · @a.CreatedByName</span>
+                    </div>
+                    <h3>@a.Title</h3>
+                    <p class="feed-body">@a.Body</p>
+                    @if (_canManage)
+                    {
+                        <div class="actions">
+                            <button class="btn btn-ghost btn-compact" type="button" @onclick="() => Edit(a)">Edit</button>
+                            <button class="btn btn-danger btn-compact" type="button" @onclick="() => DeleteAsync(a.Id)">Delete</button>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<AnnouncementDto>? _items;
+    private readonly AnnouncementFormModel _form = new();
+    private Guid? _editingId;
+    private bool _canManage;
+    private bool _busy;
+    private string? _error;
+    private string? _formError;
+    private string? _formInfo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _canManage = state.User.IsInRole("Admin") || state.User.IsInRole("HR");
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _error = null;
+        try
+        {
+            _items = _canManage
+                ? await Api.GetManageAnnouncementsAsync()
+                : await Api.GetAnnouncementsAsync();
+        }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void Edit(AnnouncementDto a)
+    {
+        _editingId = a.Id;
+        _form.Title = a.Title;
+        _form.Body = a.Body;
+        _form.Priority = a.Priority;
+        _form.IsPinned = a.IsPinned;
+        _form.IsActive = a.IsActive;
+        _formError = null;
+        _formInfo = null;
+    }
+
+    private void CancelEdit()
+    {
+        _editingId = null;
+        _form.Title = string.Empty;
+        _form.Body = string.Empty;
+        _form.Priority = "Info";
+        _form.IsPinned = false;
+        _form.IsActive = true;
+        _formError = null;
+        _formInfo = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _busy = true;
+        _formError = null;
+        _formInfo = null;
+        try
+        {
+            if (_editingId is Guid id)
+                await Api.UpdateAnnouncementAsync(id, _form);
+            else
+                await Api.CreateAnnouncementAsync(_form);
+            CancelEdit();
+            _formInfo = "Announcement saved.";
+            await ReloadAsync();
+        }
+        catch (ApiClientException ex) { _formError = ex.Message; }
+        catch (Exception ex) { _formError = ex.Message; }
+        finally { _busy = false; }
+    }
+
+    private async Task DeleteAsync(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAnnouncementAsync(id);
+            if (_editingId == id) CancelEdit();
+            await ReloadAsync();
+        }
+        catch (ApiClientException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

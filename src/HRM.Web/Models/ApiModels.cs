@@ -100,6 +100,46 @@ public sealed class ApplyLeaveFormModel
     [Required, MinLength(3), MaxLength(500)] public string Reason { get; set; } = string.Empty;
 }
 
+public sealed class LeaveBalanceDto
+{
+    public string LeaveType { get; set; } = string.Empty;
+    public int Allocated { get; set; }
+    public int Used { get; set; }
+    public int Pending { get; set; }
+    public int Remaining { get; set; }
+}
+
+public sealed class AnnouncementDto
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public string Priority { get; set; } = string.Empty;
+    public bool IsPinned { get; set; }
+    public bool IsActive { get; set; }
+    public Guid CreatedByUserId { get; set; }
+    public string CreatedByName { get; set; } = string.Empty;
+    public DateTime PublishedAtUtc { get; set; }
+    public DateTime? UpdatedAtUtc { get; set; }
+}
+
+public sealed class AnnouncementFormModel
+{
+    [Required, MinLength(3), MaxLength(160)] public string Title { get; set; } = string.Empty;
+    [Required, MinLength(5), MaxLength(4000)] public string Body { get; set; } = string.Empty;
+    [Required, MaxLength(32)] public string Priority { get; set; } = "Info";
+    public bool IsPinned { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class HolidayDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public DateOnly Date { get; set; }
+    public string Type { get; set; } = string.Empty;
+}
+
 public sealed class ApiErrorDto
 {
     public int Status { get; set; }

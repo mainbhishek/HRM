@@ -48,7 +48,6 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider
                 return null;
 
             var claims = jwt.Claims.Select(NormalizeClaim).ToList();
-            // Ensure role claim uses ClaimTypes.Role for IsInRole
             if (!claims.Any(c => c.Type == ClaimTypes.Role))
             {
                 var role = jwt.Claims.FirstOrDefault(c => c.Type is "role" or "roles")?.Value;

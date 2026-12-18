@@ -55,7 +55,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidAudience = jwt.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
         ClockSkew = TimeSpan.FromMinutes(1),
-        RoleClaimType = System.Security.Claims.ClaimTypes.Role
+        RoleClaimType = "role",
+        NameClaimType = "unique_name"
     };
 });
 builder.Services.AddAuthorization();

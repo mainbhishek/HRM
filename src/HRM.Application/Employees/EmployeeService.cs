@@ -17,11 +17,16 @@ public sealed class EmployeeService : IEmployeeService
 {
     private readonly IEmployeeRepository _employees;
     private readonly IDepartmentRepository _departments;
+    private readonly IUserRepository _users;
 
-    public EmployeeService(IEmployeeRepository employees, IDepartmentRepository departments)
+    public EmployeeService(
+        IEmployeeRepository employees,
+        IDepartmentRepository departments,
+        IUserRepository users)
     {
         _employees = employees;
         _departments = departments;
+        _users = users;
     }
 
     public async Task<IReadOnlyList<EmployeeDto>> SearchAsync(string? search, CancellationToken ct = default)
@@ -50,14 +55,15 @@ public sealed class EmployeeService : IEmployeeService
             throw new ConflictException("Employee code already exists.");
 
         var email = request.Email.Trim().ToLowerInvariant();
-        var existing = await _employees.GetByEmailAsync(email, ct);
-        if (existing is not null)
+        if (await _employees.GetByEmailAsync(email, ct) is not null)
             throw new ConflictException("An employee with this email already exists.");
+
+        var linkedUserId = request.UserId ?? (await _users.GetByEmailAsync(email, ct))?.Id;
 
         var emp = new Employee
         {
             Id = Guid.NewGuid(),
-            UserId = request.UserId,
+            UserId = linkedUserId,
             EmployeeCode = code,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
@@ -92,7 +98,7 @@ public sealed class EmployeeService : IEmployeeService
         if (existing is not null && existing.Id != id)
             throw new ConflictException("An employee with this email already exists.");
 
-        emp.UserId = request.UserId;
+        emp.UserId = request.UserId ?? emp.UserId ?? (await _users.GetByEmailAsync(email, ct))?.Id;
         emp.EmployeeCode = code;
         emp.FirstName = request.FirstName.Trim();
         emp.LastName = request.LastName.Trim();

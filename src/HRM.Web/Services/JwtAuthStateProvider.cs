@@ -15,13 +15,21 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider
     {
         var token = await _tokenStore.GetTokenAsync();
         if (string.IsNullOrWhiteSpace(token)) return new AuthenticationState(_anonymous);
-        return new AuthenticationState(CreatePrincipal(token));
+
+        var principal = CreatePrincipal(token);
+        if (principal is null)
+        {
+            await _tokenStore.ClearAsync();
+            return new AuthenticationState(_anonymous);
+        }
+        return new AuthenticationState(principal);
     }
 
     public async Task SignInAsync(string token, UserProfile profile)
     {
         await _tokenStore.SaveAsync(token, profile);
-        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(CreatePrincipal(token))));
+        var principal = CreatePrincipal(token) ?? _anonymous;
+        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(principal)));
     }
 
     public async Task SignOutAsync()
@@ -30,20 +38,39 @@ public sealed class JwtAuthStateProvider : AuthenticationStateProvider
         NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(_anonymous)));
     }
 
-    private static ClaimsPrincipal CreatePrincipal(string token)
+    private static ClaimsPrincipal? CreatePrincipal(string token)
     {
-        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
-        var claims = jwt.Claims.Select(NormalizeClaim).ToList();
-        var identity = new ClaimsIdentity(claims, authenticationType: "HRM",
-            nameType: ClaimTypes.Name, roleType: ClaimTypes.Role);
-        return new ClaimsPrincipal(identity);
+        try
+        {
+            var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+            var jwt = handler.ReadJwtToken(token);
+            if (jwt.ValidTo < DateTime.UtcNow.AddMinutes(-1))
+                return null;
+
+            var claims = jwt.Claims.Select(NormalizeClaim).ToList();
+            // Ensure role claim uses ClaimTypes.Role for IsInRole
+            if (!claims.Any(c => c.Type == ClaimTypes.Role))
+            {
+                var role = jwt.Claims.FirstOrDefault(c => c.Type is "role" or "roles")?.Value;
+                if (!string.IsNullOrWhiteSpace(role))
+                    claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+
+            var identity = new ClaimsIdentity(claims, authenticationType: "HRM",
+                nameType: ClaimTypes.Name, roleType: ClaimTypes.Role);
+            return new ClaimsPrincipal(identity);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static Claim NormalizeClaim(Claim claim) => claim.Type switch
     {
         "role" or "roles" => new Claim(ClaimTypes.Role, claim.Value),
         "unique_name" or "name" => new Claim(ClaimTypes.Name, claim.Value),
-        "sub" => new Claim(ClaimTypes.NameIdentifier, claim.Value),
+        "nameid" or "sub" => new Claim(ClaimTypes.NameIdentifier, claim.Value),
         "email" => new Claim(ClaimTypes.Email, claim.Value),
         _ => claim
     };

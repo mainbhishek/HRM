@@ -54,8 +54,8 @@ public sealed class LeaveService : ILeaveService
 
     public async Task<IReadOnlyList<LeaveRequestDto>> GetMineAsync(Guid userId, CancellationToken ct = default)
     {
-        var employee = await _employees.GetByUserIdAsync(userId, ct)
-            ?? throw new NotFoundException("No employee profile is linked to your account.");
+        var employee = await _employees.GetByUserIdAsync(userId, ct);
+        if (employee is null) return Array.Empty<LeaveRequestDto>();
         return (await _leaves.GetByEmployeeAsync(employee.Id, ct)).Select(Map).ToList();
     }
 
@@ -70,6 +70,10 @@ public sealed class LeaveService : ILeaveService
             throw new ConflictException("Only pending leave requests can be reviewed.");
         if (request.Status is not (LeaveStatuses.Approved or LeaveStatuses.Rejected))
             throw new ValidationAppException("Review status must be Approved or Rejected.");
+
+        var reviewerEmployee = await _employees.GetByUserIdAsync(reviewerUserId, ct);
+        if (reviewerEmployee is not null && reviewerEmployee.Id == leave.EmployeeId)
+            throw new ForbiddenAppException("You cannot review your own leave request.");
 
         leave.Status = request.Status;
         leave.ReviewedByUserId = reviewerUserId;

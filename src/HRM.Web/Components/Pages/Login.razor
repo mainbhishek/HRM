@@ -4,10 +4,10 @@
 @inject JwtAuthStateProvider AuthState
 @inject NavigationManager Nav
 
-<PageTitle>Sign in · HRM</PageTitle>
+<PageTitle>Sign in · PeopleHub</PageTitle>
 <section class="auth-shell">
     <div class="auth-card">
-        <p class="eyebrow">HRM</p>
+        <p class="eyebrow">PEOPLEHUB</p>
         <h1>Sign in</h1>
         <p class="muted">Admin and HR manage people. Employees apply for leave.</p>
         <EditForm Model="_model" OnValidSubmit="HandleAsync">
@@ -26,6 +26,12 @@
             <button class="btn btn-primary" type="submit" disabled="@_busy">@(_busy ? "Signing in…" : "Sign in")</button>
         </EditForm>
         <p class="footer-link">New here? <a href="/register">Create an account</a></p>
+        <div class="demo-accounts">
+            <p class="demo-title">Demo accounts</p>
+            <button class="demo-chip" type="button" @onclick='() => Fill("admin@hrm.local", "Admin123!")'>Admin</button>
+            <button class="demo-chip" type="button" @onclick='() => Fill("hr@hrm.local", "Hr123456!")'>HR</button>
+            <button class="demo-chip" type="button" @onclick='() => Fill("jane.doe@hrm.local", "Employee1!")'>Employee</button>
+        </div>
     </div>
 </section>
 
@@ -44,6 +50,13 @@
             if (!string.IsNullOrWhiteSpace(candidate) && candidate.StartsWith('/') && !candidate.StartsWith("//"))
                 _returnUrl = candidate;
         }
+    }
+
+    private void Fill(string email, string password)
+    {
+        _model.Email = email;
+        _model.Password = password;
+        _error = null;
     }
 
     private async Task HandleAsync()

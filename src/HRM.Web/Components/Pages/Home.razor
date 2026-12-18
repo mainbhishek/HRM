@@ -1,21 +1,31 @@
-﻿@page "/"
+@page "/"
 @inject NavigationManager Nav
 @inject AuthenticationStateProvider AuthStateProvider
 
-<PageTitle>HRM</PageTitle>
+<PageTitle>PeopleHub</PageTitle>
 <section class="hero">
     <div class="hero-copy">
-        <p class="brand">HRM</p>
+        <p class="brand">PEOPLEHUB</p>
         <h1>People ops without the clutter.</h1>
-        <p class="lede">Directory, departments, and leave in one calm workspace for Admin, HR, and employees.</p>
+        <p class="lede">Employee directory, departments, and leave approvals — secured with JWT roles for Admin, HR, and Employee.</p>
         <div class="hero-actions">
             <a class="btn btn-primary" href="/login">Sign in</a>
             <a class="btn btn-ghost" href="/register">Create account</a>
         </div>
+        <div class="role-pills">
+            <span class="role-pill">Admin · full control</span>
+            <span class="role-pill">HR · org + approvals</span>
+            <span class="role-pill">Employee · leave + profile</span>
+        </div>
     </div>
     <div class="hero-panel">
-        <h2>Built for the day-to-day</h2>
-        <p>Track headcount, manage org structure, and approve leave with JWT-secured roles.</p>
+        <h2>What you can do</h2>
+        <ul class="hero-list">
+            <li>Browse and manage the employee directory</li>
+            <li>Organize teams into departments</li>
+            <li>Apply for leave and review pending requests</li>
+            <li>Sign in with role-based access — every API call is JWT-protected</li>
+        </ul>
     </div>
 </section>
 

@@ -30,19 +30,21 @@ public sealed class JwtTokenService : IJwtTokenService
 
     public string CreateToken(User user)
     {
+        // Short claim types so MapInboundClaims=false + RoleClaimType="role" work reliably.
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.DisplayName),
-            new(ClaimTypes.Role, user.Role),
+            new("nameid", user.Id.ToString()),
+            new("unique_name", user.DisplayName),
+            new("role", user.Role),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
         var token = new JwtSecurityToken(_options.Issuer, _options.Audience, claims,
             expires: DateTime.UtcNow.AddHours(_options.ExpiryHours),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return handler.WriteToken(token);
     }
 }

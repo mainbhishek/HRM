@@ -497,3 +497,112 @@ main { flex: 1; }
     .search-row { width: 100%; }
     .search-row .input { min-width: 0; flex: 1; }
 }
+
+/* PeopleHub role + UX polish */
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(31, 111, 139, 0.12);
+    color: var(--accent-strong);
+}
+
+.role-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.role-pill {
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--line);
+}
+
+.hero-list {
+    margin: 1rem 0 0;
+    padding-left: 1.1rem;
+    color: rgba(232, 244, 248, 0.9);
+    line-height: 1.7;
+}
+
+.stat-card.stat-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card.stat-link:hover {
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.stat-hint {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.demo-accounts {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.demo-title {
+    margin: 0 0 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.demo-chip {
+    display: inline-flex;
+    margin: 0 0.35rem 0.35rem 0;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.demo-chip:hover { background: rgba(31, 111, 139, 0.1); border-color: var(--accent); }
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    margin: 1.25rem 0 0;
+}
+
+.profile-grid dt {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.profile-grid dd { margin: 0.2rem 0 0; font-weight: 600; }
+
+@media (max-width: 720px) {
+    .profile-grid { grid-template-columns: 1fr; }
+}

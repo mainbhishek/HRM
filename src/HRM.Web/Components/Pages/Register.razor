@@ -4,12 +4,12 @@
 @inject JwtAuthStateProvider AuthState
 @inject NavigationManager Nav
 
-<PageTitle>Register · HRM</PageTitle>
+<PageTitle>Register · PeopleHub</PageTitle>
 <section class="auth-shell">
     <div class="auth-card">
-        <p class="eyebrow">HRM</p>
+        <p class="eyebrow">PEOPLEHUB</p>
         <h1>Create account</h1>
-        <p class="muted">New accounts get the Employee role by default.</p>
+        <p class="muted">New accounts get the <strong>Employee</strong> role. HR/Admin can later link an employee profile.</p>
         <EditForm Model="_model" OnValidSubmit="HandleAsync">
             <DataAnnotationsValidator />
             <div class="field">

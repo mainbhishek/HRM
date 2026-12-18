@@ -7,17 +7,21 @@
 <header class="topbar">
     <a class="logo" href="/">PeopleHub</a>
     <nav>
-        <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
         <AuthorizeView>
             <Authorized>
                 <NavLink class="nav-link" href="/dashboard">Dashboard</NavLink>
                 <NavLink class="nav-link" href="/employees">Employees</NavLink>
-                <NavLink class="nav-link" href="/departments">Departments</NavLink>
+                <AuthorizeView Roles="Admin,HR" Context="hr">
+                    <NavLink class="nav-link" href="/departments">Departments</NavLink>
+                </AuthorizeView>
                 <NavLink class="nav-link" href="/leaves">Leaves</NavLink>
+                <NavLink class="nav-link" href="/profile">Profile</NavLink>
+                <span class="role-badge">@RoleLabel(context.User)</span>
                 <span class="user-chip">@context.User.Identity?.Name</span>
                 <button class="btn btn-ghost btn-compact" type="button" @onclick="SignOutAsync">Sign out</button>
             </Authorized>
             <NotAuthorized>
+                <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Home</NavLink>
                 <NavLink class="nav-link" href="/login">Sign in</NavLink>
                 <a class="btn btn-primary btn-compact" href="/register">Register</a>
             </NotAuthorized>
@@ -38,6 +42,14 @@
     {
         await AuthState.SignOutAsync();
         Nav.NavigateTo("/");
+    }
+
+    private static string RoleLabel(System.Security.Claims.ClaimsPrincipal user)
+    {
+        if (user.IsInRole("Admin")) return "Admin";
+        if (user.IsInRole("HR")) return "HR";
+        if (user.IsInRole("Employee")) return "Employee";
+        return "User";
     }
 
     public void Dispose() => AuthStateProvider.AuthenticationStateChanged -= OnAuthChanged;

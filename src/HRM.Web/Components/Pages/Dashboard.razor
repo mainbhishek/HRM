@@ -2,14 +2,15 @@
 @rendermode InteractiveServer
 @attribute [Authorize]
 @inject HrmApiClient Api
+@inject AuthenticationStateProvider AuthStateProvider
 
-<PageTitle>Dashboard · HRM</PageTitle>
+<PageTitle>Dashboard · PeopleHub</PageTitle>
 <section class="shop-shell">
     <div class="shop-header">
         <div>
-            <p class="eyebrow">Overview</p>
-            <h1>Dashboard</h1>
-            <p class="muted">Headcount, structure, and pending leave at a glance.</p>
+            <p class="eyebrow">OVERVIEW</p>
+            <h1>Welcome@(_name is null ? "" : $", {_name}")</h1>
+            <p class="muted">Signed in as <strong>@_role</strong>. Headcount, structure, and leave at a glance.</p>
         </div>
     </div>
 
@@ -18,22 +19,30 @@
     else
     {
         <div class="stats-grid">
-            <div class="stat-card">
+            <a class="stat-card stat-link" href="/employees">
                 <p class="stat-label">Employees</p>
                 <p class="stat-value">@_data.EmployeeCount</p>
-            </div>
-            <div class="stat-card">
+                <p class="stat-hint">Open directory</p>
+            </a>
+            <a class="stat-card stat-link" href="@(_isHr ? "/departments" : "/employees")">
                 <p class="stat-label">Departments</p>
                 <p class="stat-value">@_data.DepartmentCount</p>
-            </div>
-            <div class="stat-card">
+                <p class="stat-hint">@(_isHr ? "Manage structure" : "Org units")</p>
+            </a>
+            <a class="stat-card stat-link" href="/leaves">
                 <p class="stat-label">Pending leave</p>
                 <p class="stat-value">@_data.PendingLeaveCount</p>
-            </div>
+                <p class="stat-hint">@(_isHr ? "Review queue" : "Team status")</p>
+            </a>
         </div>
         <div class="actions">
             <a class="btn btn-primary" href="/employees">Browse directory</a>
-            <a class="btn btn-ghost" href="/leaves">Leave requests</a>
+            <a class="btn btn-secondary" href="/leaves">Leave requests</a>
+            <a class="btn btn-ghost" href="/profile">My profile</a>
+            @if (_isHr)
+            {
+                <a class="btn btn-ghost" href="/departments">Departments</a>
+            }
         </div>
     }
 </section>
@@ -41,12 +50,21 @@
 @code {
     private DashboardDto? _data;
     private string? _error;
+    private string? _name;
+    private string _role = "Employee";
+    private bool _isHr;
 
     protected override async Task OnInitializedAsync()
     {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _name = state.User.Identity?.Name;
+        _isHr = state.User.IsInRole("Admin") || state.User.IsInRole("HR");
+        _role = state.User.IsInRole("Admin") ? "Admin"
+            : state.User.IsInRole("HR") ? "HR"
+            : "Employee";
         try { _data = await Api.GetDashboardAsync(); }
         catch (ApiClientException ex) { _error = ex.Message; }
-        catch (HttpRequestException) { _error = "Unable to reach the API."; }
+        catch (HttpRequestException) { _error = "Unable to reach the API. Start HRM.Api on http://localhost:5400."; }
         catch (Exception ex) { _error = ex.Message; }
     }
 }

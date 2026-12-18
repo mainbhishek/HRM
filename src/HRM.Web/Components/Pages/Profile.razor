@@ -3,17 +3,22 @@
 @attribute [Authorize]
 @inject HrmApiClient Api
 
-<PageTitle>My profile · HRM</PageTitle>
+<PageTitle>My profile · PeopleHub</PageTitle>
 <section class="shop-shell">
     <div class="shop-header">
         <div>
-            <p class="eyebrow">Account</p>
+            <p class="eyebrow">ACCOUNT</p>
             <h1>My profile</h1>
-            <p class="muted">Your linked employee record.</p>
+            <p class="muted">Your linked employee record. Leave apply needs this link.</p>
         </div>
+        <a class="btn btn-ghost" href="/leaves">Leave requests</a>
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(_error)) { <div class="alert">@_error</div> }
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="alert">@_error</div>
+        <p class="muted">Ask HR to create an employee with your login email so the accounts link automatically.</p>
+    }
     else if (_profile is null) { <p class="muted">Loading…</p> }
     else
     {

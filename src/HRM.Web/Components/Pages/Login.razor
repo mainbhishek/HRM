@@ -1,8 +1,8 @@
 @page "/login"
-@rendermode InteractiveServer
 @inject HrmApiClient Api
 @inject JwtAuthStateProvider AuthState
 @inject NavigationManager Nav
+@inject AuthenticationStateProvider AuthStateProvider
 
 <PageTitle>Sign in · PeopleHub</PageTitle>
 <section class="auth-shell">
@@ -41,14 +41,29 @@
     private bool _busy;
     private string _returnUrl = "/dashboard";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
+    {
+        ParseReturnUrl();
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo(_returnUrl);
+    }
+
+    private void ParseReturnUrl()
     {
         var uri = Nav.ToAbsoluteUri(Nav.Uri);
-        if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("returnUrl", out var value))
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        // Cookie middleware used ReturnUrl; our redirect uses returnUrl
+        if (!query.TryGetValue("returnUrl", out var value))
+            query.TryGetValue("ReturnUrl", out value);
+
+        var candidate = value.ToString();
+        if (!string.IsNullOrWhiteSpace(candidate)
+            && candidate.StartsWith('/')
+            && !candidate.StartsWith("//")
+            && !candidate.StartsWith("/login", StringComparison.OrdinalIgnoreCase))
         {
-            var candidate = value.ToString();
-            if (!string.IsNullOrWhiteSpace(candidate) && candidate.StartsWith('/') && !candidate.StartsWith("//"))
-                _returnUrl = candidate;
+            _returnUrl = candidate;
         }
     }
 

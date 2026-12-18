@@ -3,7 +3,12 @@
 @code {
     protected override void OnInitialized()
     {
-        var returnUrl = Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri));
-        Nav.NavigateTo($"/login?returnUrl=/{returnUrl}", forceLoad: false);
+        var relative = Nav.ToBaseRelativePath(Nav.Uri);
+        var path = string.IsNullOrWhiteSpace(relative) ? "/" : "/" + relative.TrimStart('/');
+        // Avoid bouncing login -> login
+        if (path.StartsWith("/login", StringComparison.OrdinalIgnoreCase))
+            path = "/dashboard";
+
+        Nav.NavigateTo($"/login?returnUrl={Uri.EscapeDataString(path)}");
     }
 }
